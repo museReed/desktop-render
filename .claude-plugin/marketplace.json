@@ -1,0 +1,13 @@
+{
+  "name": "desktop-render",
+  "description": "desktop-render: richer, window-fitting replies in the Claude Code desktop app",
+  "owner": {
+    "name": "museReed"
+  },
+  "plugins": [
+    {
+      "name": "desktop-render",
+      "source": "./"
+    }
+  ]
+}

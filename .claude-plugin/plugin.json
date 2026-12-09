@@ -1,0 +1,62 @@
+{
+  "name": "desktop-render",
+  "version": "0.2.0",
+  "description": "Draws alerts, tables with click-to-copy cells, figure diagrams and mermaid charts in Claude's replies in the desktop app, sized to fit the window; also shows claude-hud above the prompt",
+  "author": { "name": "museReed" },
+  "homepage": "https://github.com/museReed/desktop-render",
+  "repository": "https://github.com/museReed/desktop-render",
+  "license": "MIT",
+  "keywords": ["desktop", "mermaid", "table", "markdown", "claude-hud"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "Draw replies in the desktop app with this mod. Off leaves every reply to the app's own renderer.",
+      "default": true
+    },
+    "tables": {
+      "type": "boolean",
+      "title": "Tables",
+      "description": "Draw markdown tables; click a cell to copy its text.",
+      "default": true
+    },
+    "alerts": {
+      "type": "boolean",
+      "title": "Alerts",
+      "description": "Draw > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] and [!CAUTION] blocks as colored boxes.",
+      "default": true
+    },
+    "figures": {
+      "type": "boolean",
+      "title": "Figures",
+      "description": "Draw ```figure text diagrams as SVG so box lines join.",
+      "default": true
+    },
+    "charts": {
+      "type": "boolean",
+      "title": "Mermaid charts",
+      "description": "Draw mermaid pie, xychart and flowchart blocks as SVG.",
+      "default": true
+    },
+    "copyButtons": {
+      "type": "boolean",
+      "title": "Copy buttons",
+      "description": "Show copy and Copy PNG buttons under alerts, tables, figures and charts.",
+      "default": true
+    },
+    "hud": {
+      "type": "string",
+      "title": "claude-hud band",
+      "description": "Where to show claude-hud's status line above the prompt: desktop (the desktop app only), all (every surface), or off. Needs claude-hud installed.",
+      "options": ["desktop", "all", "off"],
+      "default": "desktop"
+    },
+    "hudCommand": {
+      "type": "string",
+      "title": "claude-hud command",
+      "description": "Optional. The command that runs claude-hud. Empty: use the statusLine command in settings.json, else find node and the installed claude-hud plugin.",
+      "default": ""
+    }
+  }
+}
