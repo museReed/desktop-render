@@ -1,6 +1,6 @@
 {
   "name": "desktop-render",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Draws alerts, tables with click-to-copy cells, figure diagrams and mermaid charts in Claude's replies in the desktop app, sized to fit the window; also shows claude-hud above the prompt",
   "author": { "name": "museReed" },
   "homepage": "https://github.com/museReed/desktop-render",

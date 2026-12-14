@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { svgSize } from '../hooks/clip'
 import { describeFeatures, featuresOf, parseToggle } from '../hooks/features'
-import { commandArgv, newestFirst, splitCommand } from '../hooks/hud'
+import { claudeDir, commandArgv, newestFirst, splitCommand } from '../hooks/hud'
 
 test('a statusLine command splits into argv, quoted paths kept whole', () => {
   expect(splitCommand('"/Users/me/.local/bin/node" "/Users/me/.claude/plugins/claude-hud/statusline.mjs"')).toEqual([
@@ -16,6 +16,13 @@ test('a command with shell syntax goes through the platform shell', () => {
   expect(commandArgv('node a.js | head', 'macos')).toEqual(['/bin/sh', '-c', 'node a.js | head'])
   expect(commandArgv('node a.js | more', 'windows')).toEqual(['cmd.exe', '/d', '/s', '/c', 'node a.js | more'])
   expect(commandArgv('node a.js', 'windows')).toEqual(['node', 'a.js'])
+})
+
+test('the config folder comes from CLAUDE_CONFIG_DIR, else the home folder', () => {
+  expect(claudeDir('macos', '', '/Users/me')).toBe('/Users/me/.claude')
+  expect(claudeDir('macos', '/opt/claude', '/Users/me')).toBe('/opt/claude')
+  expect(claudeDir('windows', '', 'C:\\Users\\me')).toBe('C:\\Users\\me\\.claude')
+  expect(claudeDir('macos', '', '')).toBe('')
 })
 
 test('the newest claude-hud version comes first', () => {

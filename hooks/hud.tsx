@@ -12,6 +12,7 @@ import { arrange } from './layout'
 // 1. 設定裡的 hudCommand。
 // 2. settings.json 的 statusLine.command（裡面有 claude-hud 才用）。
 // 3. 自己找 node，再到 plugins/cache/claude-hud 找最新版的 dist/index.js。
+// settings.json 和 plugins 都在 claudeDir() 找到的設定資料夾裡。
 // macOS、Linux、Windows 都適用；找不到就不畫橫帶。
 
 const REFRESH_MS = 5000
@@ -119,6 +120,16 @@ async function findNode($: EngineInterface, platform: Platform, home: string) {
   return null
 }
 
+// Claude Code 的設定資料夾：CLAUDE_CONFIG_DIR，否則是家目錄底下的 .claude。
+// session.info 的 configRoot 是專案設定的資料夾，大多數 session 沒有值，不能拿來找 ~/.claude。
+export function claudeDir(platform: Platform, configDir: string, home: string) {
+  if (configDir !== '') {
+    return configDir
+  }
+
+  return home === '' ? '' : join(platform, home, '.claude')
+}
+
 async function findCommand($: EngineInterface, override: string): Promise<readonly string[] | null> {
   const info = await $.session.info()
   const platform: Platform = info.platform ?? 'unknown'
@@ -127,7 +138,8 @@ async function findCommand($: EngineInterface, override: string): Promise<readon
     return commandArgv(override.trim(), platform)
   }
 
-  const configRoot = info.configRoot ?? ''
+  const home = (platform === 'windows' ? await $.env.get('USERPROFILE') : await $.env.get('HOME')) ?? ''
+  const configRoot = claudeDir(platform, (await $.env.get('CLAUDE_CONFIG_DIR')) ?? '', home)
 
   if (configRoot === '') {
     return null
@@ -156,7 +168,6 @@ async function findCommand($: EngineInterface, override: string): Promise<readon
       const script = join(platform, cache, version, 'dist', 'index.js')
 
       if (await $.fs.exists(script)) {
-        const home = configRoot.replace(/[\\/]\.claude[\\/]?$/, '')
         const node = await findNode($, platform, home)
 
         return node === null ? null : [node, script]
