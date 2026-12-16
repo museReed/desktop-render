@@ -7,7 +7,7 @@ import { canCopyPng, copyPng, copyText } from './clip'
 import type { Platform } from './clip'
 import { DEMO, FEATURES, describeFeatures, featuresOf, parseToggle } from './features'
 import type { Features } from './features'
-import { figureSvg } from './figure'
+import { charWidth, figureSvg } from './figure'
 import { registerHud, startHud } from './hud'
 import { parseInline, plainText } from './inline'
 
@@ -17,7 +17,8 @@ import { parseInline, plainText } from './inline'
 // 不超出版面的做法：
 // - 圖是 SVG，只給自然大小，桌面 app 會把它縮到可用寬度以內。
 // - 提示框是寬度 100% 的 Box，文字自動換行。
-// - 表格的欄寬用百分比（依內容長短分配），儲存格文字自動換行，不會把版面撐開。
+// - 表格的欄寬是固定格數（依內容長短，每欄 6～40 格），儲存格文字在欄內換行；
+//   整張表比視窗寬時，表格自己左右捲動，不會截斷，也不會撐開版面。
 // - figure 文字圖也畫成 SVG（逐格擺字、框線畫成線段），一樣會縮到可用寬度以內。
 
 const COMMAND = 'desktop-render'
@@ -33,23 +34,25 @@ const ALERTS: Record<AlertKind, { title: string; icon: string; color: string }> 
 // session.start 時讀一次，決定要不要顯示「複製 PNG」。
 let platform: Platform = 'unknown'
 
-// 依每欄內容的長度分配欄寬（百分比），每欄至少 8%。
-function columnWidths(header: string[], rows: string[][]) {
-  const weights = header.map((title, column) => {
-    const longest = Math.max(plainText(title).length, ...rows.map(row => plainText(row[column] ?? '').length))
+// 一段文字畫出來佔幾格：中日韓字元算兩格。
+function displayWidth(text: string) {
+  let width = 0
 
-    return Math.min(Math.max(longest, 4), 40)
+  for (const char of plainText(text)) {
+    width += charWidth(char)
+  }
+
+  return width
+}
+
+// 依每欄最長的內容決定欄寬（格數），每欄 6～40 格，左右各留一格內距。
+// 比 40 格長的內容在欄內換行；全部欄加起來比視窗寬時，表格左右捲動。
+export function columnWidths(header: readonly string[], rows: readonly (readonly string[])[]) {
+  return header.map((title, column) => {
+    const longest = Math.max(displayWidth(title), ...rows.map(row => displayWidth(row[column] ?? '')))
+
+    return Math.min(Math.max(longest, 4), 38) + 2
   })
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
-  const raw = weights.map(weight => Math.max(8, (weight / total) * 100))
-  const scale = 100 / raw.reduce((sum, value) => sum + value, 0)
-
-  // 百分比只接受整數：先取整，最後一欄補足到 100。
-  const whole = raw.map(value => Math.floor(value * scale))
-  const rest = 100 - whole.reduce((sum, value) => sum + value, 0)
-  whole[whole.length - 1] = (whole[whole.length - 1] ?? 0) + rest
-
-  return whole.map(value => `${value}%`)
 }
 
 function shorten(text: string) {
@@ -127,11 +130,13 @@ function drawBlocks($: EngineInterface, parts: DesktopParts, surface: RenderSurf
             const copy = plainText(text)
 
             return (
-              <Box key={`${key}-cell-${row}-${column}`} width={widths[column]} paddingX="xs" paddingY="xs">
+              <Box key={`${key}-cell-${row}-${column}`} width={widths[column]} flexShrink={0} paddingX="xs" paddingY="xs">
                 {copy.trim() === '' ? (
                   <Text> </Text>
                 ) : (
-                  <Button key={`${key}-cell-${row}-${column}-copy`} plain onPress={() => copyText($, copy, surface, `：${shorten(copy)}`)}>
+                  // Button 裡放 Box 是「卡片」：文字照欄寬換行，不會被原生按鈕截成一行。
+                  <Button key={`${key}-cell-${row}-${column}-copy`} label={copy} plain onPress={() => copyText($, copy, surface, `：${shorten(copy)}`)}>
+                    <Box flexDirection="row" flexWrap="wrap">
                     {parseInline(text).map((part, at) => (
                       <Text
                         key={`${key}-${row}-${column}-${at}`}
@@ -145,6 +150,7 @@ function drawBlocks($: EngineInterface, parts: DesktopParts, surface: RenderSurf
                         {part.text}
                       </Text>
                     ))}
+                    </Box>
                   </Button>
                 )}
               </Box>
@@ -153,15 +159,17 @@ function drawBlocks($: EngineInterface, parts: DesktopParts, surface: RenderSurf
 
           return (
             <Box key={key} flexDirection="column" width="100%">
-              <Box flexDirection="column" width="100%" borderStyle="round" borderDimColor>
-                <Box flexDirection="row" width="100%" backgroundColor="#8b919a22">
+              <Box flexDirection="column" width="100%" overflowX="scroll">
+              <Box flexDirection="column" borderStyle="round" borderDimColor>
+                <Box flexDirection="row" backgroundColor="#8b919a22">
                   {block.header.map((title, column) => cell(title, 0, column, true))}
                 </Box>
                 {block.rows.map((cells, row) => (
-                  <Box key={`${key}-row-${row}`} flexDirection="row" width="100%" backgroundColor={row % 2 === 1 ? '#8b919a10' : undefined}>
+                  <Box key={`${key}-row-${row}`} flexDirection="row" backgroundColor={row % 2 === 1 ? '#8b919a10' : undefined}>
                     {cells.map((text, column) => cell(text, row + 1, column, false))}
                   </Box>
                 ))}
+              </Box>
               </Box>
               {actions(key, [{ label: '📋 複製表格', press: () => copyText($, block.raw, surface, '表格') }])}
             </Box>

@@ -3,6 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { svgSize } from '../hooks/clip'
 import { describeFeatures, featuresOf, parseToggle } from '../hooks/features'
 import { claudeDir, commandArgv, newestFirst, splitCommand } from '../hooks/hud'
+import { columnWidths } from '../hooks/register'
 
 test('a statusLine command splits into argv, quoted paths kept whole', () => {
   expect(splitCommand('"/Users/me/.local/bin/node" "/Users/me/.claude/plugins/claude-hud/statusline.mjs"')).toEqual([
@@ -40,4 +41,10 @@ test('/desktop-render arguments: on, off, status and mistakes', () => {
   expect(parseToggle('status')).toBeNull()
   expect(parseToggle('off everything')).toBe('invalid')
   expect(describeFeatures(featuresOf({ tables: false }))).toContain('○ tables')
+})
+
+test('table columns get fixed widths in cells: CJK counts twice, 6 to 40 per column', () => {
+  expect(columnWidths(['ab', '中文字'], [['x', '']])).toEqual([6, 8])
+  expect(columnWidths(['long'], [['a'.repeat(100)]])).toEqual([40])
+  expect(columnWidths(['`code`'], [['**bold text**']])).toEqual([11])
 })
